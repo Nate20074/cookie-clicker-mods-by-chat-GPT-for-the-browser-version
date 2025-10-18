@@ -1,0 +1,171 @@
+// ==UserScript==
+// @name        SuperBuildingsMod
+// @namespace   http://yourdomain.example
+// @version     1.0
+// @match       https://orteil.dashnet.org/cookieclicker/*
+// @grant       none
+// ==/UserScript==
+
+(function(){
+    // If CCSE is not loaded, load it first
+    if (typeof CCSE === 'undefined') {
+        Game.LoadMod('https://klattmose.github.io/CookieClicker/CCSE.js');
+    }
+
+    // Ensure we wait for CCSE & game to be ready
+    var modName = 'SuperBuildingsMod';
+    var modVersion = '1.0';
+    var SuperMod = {};
+
+    function init() {
+        // Confirm versions
+        if (!CCSE.ConfirmGameVersion(modName, modVersion, Game.version)) return;
+        if (!CCSE.ConfirmCCSEVersion(modName, modVersion, CCSE.version)) return;
+
+        // Set mod info
+        SuperMod.name = modName;
+        SuperMod.version = modVersion;
+
+        // Add your buildings & upgrades
+        createBuildings();
+        createUpgrades();
+
+        // Add menu option, stats, etc.
+        Game.customOptionsMenu.push(function(){
+            CCSE.AppendCollapsibleOptionsMenu(SuperMod.name, SuperMod.getMenuString());
+        });
+        Game.customStatsMenu.push(function(){
+            CCSE.AppendStatsVersionNumber(SuperMod.name, SuperMod.version);
+        });
+
+        // Save / load
+        CCSE.customSave.push(function(){
+            CCSE.config.OtherMods[SuperMod.name] = SuperMod.config;
+        });
+        CCSE.customLoad.push(function(){
+            if (CCSE.config.OtherMods[SuperMod.name]) {
+                SuperMod.config = CCSE.config.OtherMods[SuperMod.name];
+            } else {
+                SuperMod.config = {};
+            }
+        });
+
+        SuperMod.config = SuperMod.config || {};
+
+        // Done
+        Game.Notify('SuperBuildingsMod loaded', 'New buildings & upgrades are available!');
+    }
+
+    // Example: build new buildings
+    function createBuildings() {
+        /*
+        CCSE.NewBuilding(name, commonName, desc, icon, iconColumn,
+                         art, price, cps, buyFunction, foolObject, buildingSpecial)
+        */
+        // Example building: “Mega Factory”
+        CCSE.NewBuilding(
+            'MegaFactory',         // internal name
+            'Mega Factory',        // common name
+            'A massive factory that produces enormous amounts of cookies per second.',
+            [6, 0],                 // icon coords (sheet) — adjust as desired
+            2,                      // iconColumn in UI
+            null,                   // art (if you have custom art)
+            1e12,                   // price (in cookies) to buy first
+            function() {
+                // cps function: how many cookies / sec it produces
+                // Could be flat or formula. E.g. 1e9 * amount owned
+                return 1e9 * this.amount;
+            },
+            null,                   // buyFunction override (optional)
+            null,                   // foolObject (rare behavior) 
+            null                    // buildingSpecial (rare)
+        );
+
+        // Add a very overpowered building
+        CCSE.NewBuilding(
+            'UltraPlant',
+            'Ultra Plant',
+            'A hyper-advanced plant that photosynthesizes cookies at insane rates.',
+            [7, 0],
+            2,
+            null,
+            5e13,
+            function() {
+                return 5e10 * this.amount;
+            }
+        );
+
+        // (You can add many more …)
+    }
+
+    // Example: create upgrades that enhance these buildings
+    function createUpgrades() {
+        /*
+        CCSE.NewUpgrade(name, desc, price, icon, buyFunction)
+        */
+        // Upgrade: MegaFactory boost
+        CCSE.NewUpgrade(
+            'MegaFactoryBoost',
+            'Mega Factory output is multiplied by 10.',
+            1e15,
+            [0, 10],   // icon coords
+            function() {
+                // find the building
+                var b = Game.Objects['MegaFactory'];
+                if (b) {
+                    b.cps = function() {
+                        // original formula *10
+                        return 1e9 * this.amount * 10;
+                    };
+                }
+            }
+        );
+
+        // Another upgrade: UltraPlant Efficiency
+        CCSE.NewUpgrade(
+            'UltraPlantEfficiency',
+            'Ultra Plant output increased by 500%.',
+            1e17,
+            [1, 10],
+            function() {
+                var b = Game.Objects['UltraPlant'];
+                if (b) {
+                    b.cps = function() {
+                        return 5e10 * this.amount * 5;
+                    };
+                }
+            }
+        );
+
+        // You can chain or make multiple tiers
+        CCSE.NewUpgrade(
+            'UltraPlantEfficiency2',
+            'Ultra Plant output increased by 1000%.',
+            1e19,
+            [2, 10],
+            function() {
+                var b = Game.Objects['UltraPlant'];
+                if (b) {
+                    b.cps = function() {
+                        return 5e10 * this.amount * 10;
+                    };
+                }
+            }
+        );
+    }
+
+    // Menu string (optional settings)
+    SuperMod.getMenuString = function() {
+        var str = '';
+        str += '<label> SuperBuildingsMod doesn’t have settings (yet) </label>';
+        return str;
+    };
+
+    // Wait until game ready
+    var check = setInterval(function(){
+        if (Game && Game.ready && typeof CCSE !== 'undefined') {
+            clearInterval(check);
+            init();
+        }
+    }, 1000);
+})();
